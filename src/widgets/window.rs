@@ -35,6 +35,7 @@ const SHOW_WINDOW_AFTER: u64 = 2000;
 
 mod imp {
     use std::cell::{Cell, RefCell};
+    use gtk::{gdk, EventControllerKey};
 
     use super::*;
 
@@ -117,6 +118,23 @@ mod imp {
             self.parent_constructed();
 
             let obj = self.obj();
+
+            let key_controller = EventControllerKey::new();
+            let obj_weak = obj.downgrade();
+            key_controller.connect_key_pressed(move |_ctrl, keyval, _keycode, _state| {
+                if keyval == gdk::Key::Escape {
+                    if let Some(obj) = obj_weak.upgrade() {
+                        let stack = obj.imp().stack.get();
+                        let image_window = obj.imp().image_window.get();
+                        if stack.visible_child().map_or(false, |w| w.as_ptr() == image_window.upcast_ref::<gtk::Widget>().as_ptr()) {
+                            obj.close();
+                            return glib::Propagation::Stop;
+                        }
+                    }
+                }
+                glib::Propagation::Proceed
+            });
+            obj.add_controller(key_controller);
 
             if config::APP_ID.ends_with(".Devel") {
                 obj.add_css_class("devel");
