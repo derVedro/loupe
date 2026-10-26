@@ -246,10 +246,16 @@ impl Action {
 
                 Action::LeaveFullscreen => {
                     klass.install_action(&action, None, move |obj, _, _| {
-                        obj.window_inspect(|w| w.toggle_fullscreen(false));
+                        obj.window_inspect(|w| {
+                            if w.is_fullscreen() {
+                                w.toggle_fullscreen(false);
+                            } else {
+                                w.close();
+                            }
+                        });
                     });
                 }
-
+                
                 Action::Trash => {
                     klass.install_action_async(&action, None, |win, _, _| async move {
                         win.trash().await;
